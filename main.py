@@ -13,6 +13,7 @@ while count < 65:
     frame=cv2.flip(frame,1)
 
     roi = frame[100:400, 100:400]
+    cv2.putText(roi, "choose label first, c for capture after", (5, 20), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 0, 0), 2)
     cv2.imshow("Foceni", roi)
 
     key = cv2.waitKey(1) & 0xFF
