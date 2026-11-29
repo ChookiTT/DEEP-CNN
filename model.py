@@ -10,8 +10,7 @@ device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 print("Používám zařízení:", device)
 train_transform = transforms.Compose([
     transforms.Resize((128, 128)),
-    transforms.RandomRotation(degrees=15),
-    transforms.RandomAffine(degrees=0, translate=(0.08, 0.08), scale=(0.9, 1.1)),
+    transforms.RandomAffine(degrees=15, translate=(0.08, 0.08), scale=(0.9, 1.1)),
     transforms.ColorJitter(brightness=0.2, contrast=0.2),
     transforms.ToTensor(),
 ])
