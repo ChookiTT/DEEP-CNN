@@ -24,7 +24,6 @@ val_transform = transforms.Compose([
 data_train = datasets.ImageFolder(root="data/", transform=train_transform)
 data_val = datasets.ImageFolder(root="data/", transform=val_transform)
 
-# Rozdělení indexů 80/20 bez překryvu mezi train a val
 generator = torch.Generator().manual_seed(42)
 indices = torch.randperm(len(data_train), generator=generator).tolist()
 train_size = int(0.8 * len(indices))
@@ -37,7 +36,6 @@ val_dataset = Subset(data_val, val_indices)
 train_loader = DataLoader(train_dataset, batch_size=16, shuffle=True)
 val_loader = DataLoader(val_dataset, batch_size=16, shuffle=False)
 
-# Počet vzorků v trénovací sadě podle tříd
 train_targets = [data_train.targets[i] for i in train_indices]
 counts = Counter(train_targets)
 per_class = {cls: counts[idx] for idx, cls in enumerate(data_train.classes)}
