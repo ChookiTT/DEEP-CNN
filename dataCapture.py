@@ -21,26 +21,26 @@ while count < 65:
 
     if key == ord('1'):
         label = "peace"
-        os.makedirs(f"data/{label}", exist_ok=True)
+        os.makedirs(f"val_data/{label}", exist_ok=True)
         print(f" running for {label}.")
     elif key == ord('2'):
         label = "openhand"
-        os.makedirs(f"data/{label}", exist_ok=True)
+        os.makedirs(f"val_data/{label}", exist_ok=True)
         print(f" running for {label}.")
     elif key == ord('3'):
         label="love"
-        os.makedirs(f"data/{label}", exist_ok=True)
+        os.makedirs(f"val_data/{label}", exist_ok=True)
         print(f" running for {label}.")
     elif key == ord('4'):
         label="none"
-        os.makedirs(f"data/{label}", exist_ok=True)
+        os.makedirs(f"val_data/{label}", exist_ok=True)
         print(f" running for {label}.")
 
     if key==ord('c'):
 
         while count < 20:
             time.sleep(0.2)
-            cv2.imwrite(f"data/{label}/{int(now * 1000)}{count}.jpg", roi)
+            cv2.imwrite(f"val_data/{label}/{int(now * 1000)}{count}.jpg", roi)
             print(f"taken {count} img")
             count += 1
 

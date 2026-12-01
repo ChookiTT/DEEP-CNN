@@ -2,8 +2,10 @@ from collections import Counter
 import matplotlib.pyplot as plt
 import torch
 import torch.nn as nn
-from torch.utils.data import DataLoader, Subset
+from torch.utils.data import DataLoader
 from torchvision import datasets, transforms
+import time
+import random
 
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 print("Používám zařízení:", device)
@@ -22,22 +24,17 @@ val_transform = transforms.Compose([
 ])
 
 data_train = datasets.ImageFolder(root="data/", transform=train_transform)
-data_val = datasets.ImageFolder(root="data/", transform=val_transform)
+data_val = datasets.ImageFolder(root="val_data/", transform=val_transform)
 
-generator = torch.Generator().manual_seed(42)
-indices = torch.randperm(len(data_train), generator=generator).tolist()
-train_size = int(0.8 * len(indices))
-train_indices = indices[:train_size]
-val_indices = indices[train_size:]
+seed = 280
+random.seed(seed)
+torch.manual_seed(seed)
 
-train_dataset = Subset(data_train, train_indices)
-val_dataset = Subset(data_val, val_indices)
+train_loader = DataLoader(data_train, batch_size=16, shuffle=True)
+val_loader = DataLoader(data_val, batch_size=16, shuffle=False)
 
-train_loader = DataLoader(train_dataset, batch_size=16, shuffle=True)
-val_loader = DataLoader(val_dataset, batch_size=16, shuffle=False)
 
-train_targets = [data_train.targets[i] for i in train_indices]
-counts = Counter(train_targets)
+counts = Counter(data_train.targets)
 per_class = {cls: counts[idx] for idx, cls in enumerate(data_train.classes)}
 num_classes = len(data_train.classes)
 print(f"training on: {data_train.classes} with {per_class} samples")
@@ -110,7 +107,7 @@ torch.save({
     "model_state_dict": model.state_dict(),
     "classes": data_train.classes,
     "input_size": 128,
-}, "gesture_model.pth")
+}, "weights/gesture_model.pth")
 print("Model uložen do gesture_model.pth")
 
 epochs_range = range(1, len(val_losses) + 1)
@@ -135,5 +132,5 @@ plt.legend()
 plt.grid(True)
 
 plt.tight_layout()
-plt.savefig("training_graph.png")
+plt.savefig(f"graphs/training_graph.{int(time.time() * 1000)}.png")
 plt.show()

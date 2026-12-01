@@ -1,0 +1,133 @@
+from collections import Counter
+import matplotlib.pyplot as plt
+import torch
+import torch.nn as nn
+from torch.utils.data import DataLoader
+from torchvision import datasets, transforms
+import time
+import random
+
+device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+print("Používám zařízení:", device)
+
+train_transform = transforms.Compose([
+transforms.Resize((128, 128)),
+    transforms.ToTensor(),
+])
+
+val_transform = transforms.Compose([
+    transforms.Resize((128, 128)),
+    transforms.ToTensor(),
+])
+
+data_train = datasets.ImageFolder(root="data/", transform=train_transform)
+data_val = datasets.ImageFolder(root="val_data/", transform=val_transform)
+
+seed = 280
+random.seed(seed)
+torch.manual_seed(seed)
+
+train_loader = DataLoader(data_train, batch_size=16, shuffle=True)
+val_loader = DataLoader(data_val, batch_size=16, shuffle=False)
+
+
+counts = Counter(data_train.targets)
+per_class = {cls: counts[idx] for idx, cls in enumerate(data_train.classes)}
+num_classes = len(data_train.classes)
+print(f"training on: {data_train.classes} with {per_class} samples")
+
+model = nn.Sequential(
+    nn.Conv2d(3, 16, 5, padding=2),
+    nn.ReLU(),
+    nn.MaxPool2d(2),
+    nn.Conv2d(16, 32, 5, padding=2),
+    nn.ReLU(),
+    nn.MaxPool2d(2),
+    nn.Dropout2d(0.25),
+    nn.Flatten(),
+    nn.Linear(32 * 32 * 32, num_classes),
+).to(device)
+
+criterion = nn.CrossEntropyLoss()
+optimizer = torch.optim.AdamW(model.parameters(), lr=0.001)
+
+train_losses = []
+val_losses = []
+val_accs = []
+
+num_epochs = 20
+for epoch in range(num_epochs):
+    model.train()
+    train_loss = 0.0
+    for x_batch, labels in train_loader:
+        x_batch = x_batch.to(device)
+        labels = labels.to(device)
+
+        optimizer.zero_grad()
+        logits = model(x_batch)
+        loss = criterion(logits, labels)
+        loss.backward()
+        optimizer.step()
+
+        train_loss += loss.item()
+
+    avg_train_loss = train_loss / max(1, len(train_loader))
+
+    model.eval()
+    val_loss = 0.0
+    total = 0
+    correct = 0
+    with torch.no_grad():
+        for x_batch, labels in val_loader:
+            x_batch = x_batch.to(device)
+            labels = labels.to(device)
+
+            logits = model(x_batch)
+            loss = criterion(logits, labels)
+
+            val_loss += loss.item()
+            preds = logits.argmax(dim=1)
+            correct += (preds == labels).sum().item()
+            total += labels.size(0)
+
+    avg_val_loss = val_loss / max(1, len(val_loader))
+    val_acc = 100.0 * correct / max(1, total)
+
+    print(f"Konec epochy {epoch + 1}/{num_epochs}")
+    print(f"Val Loss: {avg_val_loss:.4f} | Val Acc: {val_acc:.1f}%")
+
+    train_losses.append(avg_train_loss)
+    val_losses.append(avg_val_loss)
+    val_accs.append(val_acc)
+
+torch.save({
+    "model_state_dict": model.state_dict(),
+    "classes": data_train.classes,
+    "input_size": 128,
+}, "weights/gesture_model_baseline.pth")
+print("Model uložen do gesture_model_baseline.pth")
+
+epochs_range = range(1, len(val_losses) + 1)
+
+plt.figure(figsize=(10, 4))
+
+plt.subplot(1, 2, 1)
+plt.plot(epochs_range, train_losses, label="Train Loss")
+plt.plot(epochs_range, val_losses, label="Val Loss")
+plt.xlabel("Epocha")
+plt.ylabel("Loss")
+plt.title("Průběh chyby (Loss)")
+plt.legend()
+plt.grid(True)
+
+plt.subplot(1, 2, 2)
+plt.plot(epochs_range, val_accs, color="green", label="Val Accuracy (%)")
+plt.xlabel("Epocha")
+plt.ylabel("Přesnost (%)")
+plt.title("Přesnost na validaci")
+plt.legend()
+plt.grid(True)
+
+plt.tight_layout()
+plt.savefig(f"graphs/training_baseline_graph.{int(time.time() * 1000)}.png")
+plt.show()
