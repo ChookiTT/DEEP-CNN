@@ -31,7 +31,10 @@ while count < 65:
         label="love"
         os.makedirs(f"data/{label}", exist_ok=True)
         print(f" running for {label}.")
-
+    elif key == ord('4'):
+        label="none"
+        os.makedirs(f"data/{label}", exist_ok=True)
+        print(f" running for {label}.")
 
     if key==ord('c'):
 

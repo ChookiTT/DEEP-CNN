@@ -35,11 +35,11 @@ while True:
   ret, frame = cap.read()
   if not ret:break
   frame = cv2.flip(frame, 1)
-  # 2. Vyříznutí ROI a převod BGR (OpenCV) -> RGB -> PIL -> Tensor
+
   roi = frame[y1:y2, x1:x2]
   roi_rgb = cv2.cvtColor(roi, cv2.COLOR_BGR2RGB)
   pil_img = Image.fromarray(roi_rgb)
-  input_tensor = transform(pil_img).unsqueeze(0).to(device)  # tvar (1, 3, 128, 128)
+  input_tensor = transform(pil_img).unsqueeze(0).to(device)
 
   # 3. Predikce
   with torch.no_grad():
@@ -50,8 +50,22 @@ while True:
     pred_label = classes[pred_idx]
     if confidence <70:
       pred_label = "None"
+  last_pred = None
+  streak = 0
+  confirmed_label = "None"
+  if pred_label != "None" and pred_label == last_pred:
+    streak += 1
+  elif pred_label != "None":
+    last_pred = pred_label
+    streak = 1
+  else:
+    last_pred = None
+    streak = 0
+    confirmed_label = "None"
+  if streak >= 3:
+    confirmed_label = last_pred
 
-  # 4. Vykreslení rámečku ROI a textu do obrazu
+  print(f"preds: {classes[pred_idx]}")
   cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 255, 0), 2)
   cv2.putText(
     frame,
