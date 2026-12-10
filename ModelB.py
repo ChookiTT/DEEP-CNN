@@ -41,8 +41,8 @@ model_b = model_b.to(device)
 criterion = nn.CrossEntropyLoss()
 optimizer = torch.optim.AdamW(
     [p for p in model_b.parameters() if p.requires_grad],
-    lr=1e-3,
-    weight_decay=1e-2,
+    0.001,
+
 )
 
 num_epochs = 20
